@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ล่าซอมบี้ตอบโจทย์ ประวัติศาสตร์ไทย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0e1a12;
+    --night2:#152317;
+    --moon:#cfe8c9;
+    --blood:#b8342b;
+    --bloodBright:#e0473b;
+    --toxic:#7fbf5f;
+    --toxicGlow:#9fe873;
+    --bone:#e9e2c9;
+    --wood:#4a3524;
+    --panel: rgba(10,18,12,0.86);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    font-family:'Sarabun',sans-serif;
+    background:var(--night);
+    color:var(--bone);
+    overflow:hidden;
+    user-select:none;
+  }
+  #app{
+    position:relative;
+    width:100%;
+    height:100vh;
+    min-height:560px;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(160,220,140,0.10), transparent 55%),
+      linear-gradient(180deg, #0a1410 0%, #0e1a12 40%, #142014 70%, #0b1410 100%);
+  }
+  /* ---------- moon & fog ---------- */
+  .moon{
+    position:absolute; top:6%; right:8%;
+    width:70px;height:70px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #f4f6da, var(--moon) 60%, #a9c79f 100%);
+    box-shadow:0 0 40px 12px rgba(207,232,201,0.25);
+    z-index:1;
+  }
+  .stars{position:absolute;inset:0;z-index:0;}
+  .star{position:absolute;width:2px;height:2px;background:#dff0da;border-radius:50%;opacity:.6;animation:twinkle 3s infinite ease-in-out;}
+  @keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.9}}
+  .fog{
+    position:absolute;left:-20%;right:-20%;bottom:16%;height:120px;
+    background:linear-gradient(to top, rgba(200,220,190,0.10), transparent);
+    filter:blur(6px);
+    animation:driftFog 30s linear infinite;
+    z-index:2;
+  }
+  @keyframes driftFog{0%{transform:translateX(0)}100%{transform:translateX(6%)}}
+
+  /* ---------- background scenery: trees + house ---------- */
+  .scenery{position:absolute;inset:0;z-index:1;pointer-events:none;}
+  .tree{position:absolute;bottom:20%;font-size:90px;filter:brightness(0.35) sepia(0.3) hue-rotate(60deg);opacity:0.85;}
+  .house{
+    position:absolute; bottom:20%; left:50%; transform:translateX(-50%);
+    font-size:120px; filter:brightness(0.4) contrast(1.1);
+    opacity:0.9;
+  }
+
+  /* ---------- ground ---------- */
+  .ground{
+    position:absolute; left:0; right:0; bottom:0; height:20%;
+    background:linear-gradient(180deg,#1c2a18,#0c130c);
+    border-top:3px solid #2a3a22;
+    z-index:3;
+  }
+  .ground::before{
+    content:'';position:absolute;top:-2px;left:0;right:0;height:6px;
+    background:repeating-linear-gradient(90deg, rgba(80,110,60,0.4) 0 20px, transparent 20px 40px);
+  }
+
+  /* ---------- crosshair cursor ---------- */
+  #app.gun-cursor, #app.gun-cursor *{
+    cursor: crosshair;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute; top:0; left:0; right:0; z-index:20;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:12px 16px; gap:10px;
+    pointer-events:none;
+  }
+  .hud-box{
+    pointer-events:auto;
+    background:var(--panel);
+    border:2px solid #33512e;
+    border-radius:10px;
+    padding:8px 12px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+  }
+  #hearts-box{min-width:200px;}
+  #hearts-label{font-family:'Mitr',sans-serif;font-size:13px;color:var(--toxicGlow);margin-bottom:4px;display:flex;justify-content:space-between;}
+  #hp-bar-bg{width:220px;height:16px;background:#241812;border-radius:8px;overflow:hidden;border:1px solid #3a2418;}
+  #hp-bar-fill{height:100%;background:linear-gradient(90deg,var(--blood),var(--bloodBright));width:100%;transition:width .35s ease;}
+  #score-box{font-family:'Mitr',sans-serif;font-size:14px;text-align:center;}
+  #score-val{font-size:20px;color:var(--toxicGlow);font-weight:700;}
+  #qcount-box{font-family:'Mitr',sans-serif;font-size:13px;}
+
+  .icon-btn{
+    pointer-events:auto;
+    background:var(--panel);
+    border:2px solid #33512e;
+    color:var(--bone);
+    border-radius:10px;
+    width:42px;height:42px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+    transition:transform .12s, background .12s;
+  }
+  .icon-btn:hover{transform:scale(1.08); background:rgba(30,60,25,0.9);}
+  .icon-btn:active{transform:scale(0.94);}
+  #controls{position:absolute; top:12px; right:16px; z-index:21; display:flex; gap:8px;}
+
+  /* ---------- question panel ---------- */
+  #question-panel{
+    position:absolute; top:78px; left:50%; transform:translateX(-50%);
+    z-index:15; width:min(720px,92%);
+    background:var(--panel);
+    border:2px solid #3a5730;
+    border-radius:14px;
+    padding:14px 20px;
+    text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,0.55);
+  }
+  #q-level-tag{
+    font-family:'Mitr',sans-serif; font-size:12px; color:var(--toxicGlow);
+    letter-spacing:.5px; margin-bottom:4px;
+  }
+  #q-text{
+    font-family:'Mitr',sans-serif; font-size:19px; font-weight:600; line-height:1.4;
+    color:var(--bone);
+  }
+
+  /* ---------- zombies lane ---------- */
+  #lane{
+    position:absolute; left:0; right:0; bottom:20%; height:50%;
+    z-index:10;
+  }
+  .zombie{
+    position:absolute; top:0; left:0;
+    display:flex; flex-direction:column; align-items:center;
+    cursor:crosshair;
+    transition:filter .15s;
+    will-change:left, top;
+  }
+  .zombie .flip-wrap{
+    transition:transform .12s linear;
+  }
+  .zombie .sprite{
+    font-size:64px;
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,0.6));
+    display:block;
+  }
+  .zombie .sign{
+    margin-top:2px;
+    background:var(--wood);
+    border:3px solid #2c1c10;
+    border-radius:8px;
+    padding:6px 12px;
+    font-family:'Mitr',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    color:#f3e9d2;
+    max-width:190px;
+    text-align:center;
+    box-shadow:0 4px 8px rgba(0,0,0,0.5);
+    white-space:normal;
+  }
+  .zombie:hover .sign{ box-shadow:0 0 0 3px var(--toxicGlow), 0 4px 8px rgba(0,0,0,0.5); }
+  .zombie.walking .sprite{animation:shamble 0.9s infinite ease-in-out;}
+  @keyframes shamble{0%,100%{transform:translateY(0) }50%{transform:translateY(-6px)}}
+  .zombie.hit .sprite{animation:none; filter:brightness(2) drop-shadow(0 0 10px var(--toxicGlow));}
+  .zombie.dying{animation:dissolve .5s forwards;}
+  @keyframes dissolve{ to{ opacity:0; transform:translateY(20px) scale(0.7) rotate(15deg);} }
+  .zombie.wrongflash .sign{animation:flashRed .5s;}
+  @keyframes flashRed{0%,100%{background:var(--wood);}50%{background:var(--blood);}}
+
+  .bullet-hole{
+    position:absolute; width:26px; height:26px; z-index:14; pointer-events:none;
+    background:radial-gradient(circle, #fffbe0 0%, #ffd76b 30%, rgba(255,150,20,0) 70%);
+    border-radius:50%;
+    animation:muzzle .35s forwards;
+  }
+  @keyframes muzzle{0%{transform:scale(0.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+
+  /* ---------- explanation toast ---------- */
+  #explain-toast{
+    position:absolute; left:50%; bottom:23%; transform:translateX(-50%) translateY(20px);
+    z-index:25; width:min(640px,90%);
+    background:linear-gradient(180deg, rgba(20,40,18,0.97), rgba(10,20,10,0.97));
+    border:2px solid var(--toxic);
+    border-radius:12px; padding:14px 18px;
+    opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s;
+    text-align:center;
+    box-shadow:0 8px 26px rgba(0,0,0,0.6);
+  }
+  #explain-toast.show{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto;}
+  #explain-toast.wrong{border-color:var(--blood);}
+  #explain-title{font-family:'Mitr',sans-serif;font-weight:700;font-size:16px;margin-bottom:4px;}
+  #explain-toast.correct #explain-title{color:var(--toxicGlow);}
+  #explain-toast.wrong #explain-title{color:var(--bloodBright);}
+  #explain-body{font-size:14.5px;line-height:1.5;color:var(--bone);}
+  #explain-next{
+    margin-top:10px; font-family:'Mitr',sans-serif; font-size:14px; font-weight:600;
+    background:var(--toxic); color:#0d1a0d; border:none; border-radius:8px;
+    padding:8px 22px; cursor:pointer;
+  }
+  #explain-next:hover{background:var(--toxicGlow);}
+
+  /* ---------- screens (start / level select / pause / gameover / win) ---------- */
+  .screen{
+    position:absolute; inset:0; z-index:50;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 30%, rgba(30,55,25,0.55), rgba(4,8,4,0.94) 70%);
+    text-align:center; padding:20px;
+  }
+  .hidden{display:none !important;}
+  .title-main{
+    font-family:'Mitr',sans-serif; font-weight:700;
+    font-size:clamp(28px,5vw,46px);
+    color:var(--bloodBright);
+    text-shadow:0 0 18px rgba(184,52,43,0.7), 0 4px 0 #2a0a08;
+    letter-spacing:1px;
+    margin-bottom:6px;
+  }
+  .title-sub{
+    font-family:'Mitr',sans-serif; font-size:clamp(13px,2vw,16px);
+    color:var(--toxicGlow); margin-bottom:26px; letter-spacing:.5px;
+  }
+  .big-btn{
+    font-family:'Mitr',sans-serif; font-weight:600; font-size:18px;
+    background:linear-gradient(180deg,#4c7a3d,#2f5327);
+    color:#f1f7ea; border:2px solid #6ba653;
+    border-radius:12px; padding:14px 36px; margin:8px;
+    cursor:pointer; box-shadow:0 6px 0 #1c3417, 0 10px 20px rgba(0,0,0,0.5);
+    transition:transform .1s;
+  }
+  .big-btn:hover{transform:translateY(-2px);}
+  .big-btn:active{transform:translateY(3px); box-shadow:0 2px 0 #1c3417;}
+  .big-btn.secondary{
+    background:linear-gradient(180deg,#5b4a30,#3a2e1c); border-color:#8a6f42;
+    box-shadow:0 6px 0 #22190f, 0 10px 20px rgba(0,0,0,0.5);
+  }
+
+  #level-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+    margin:18px 0 26px; max-width:520px;
+  }
+  .level-card{
+    font-family:'Mitr',sans-serif; font-weight:600;
+    background:var(--panel); border:2px solid #3a5730; border-radius:12px;
+    padding:16px 10px; cursor:pointer; color:var(--bone);
+    transition:transform .12s, border-color .12s;
+  }
+  .level-card .lv-num{font-size:26px; color:var(--toxicGlow); display:block; margin-bottom:4px;}
+  .level-card .lv-name{font-size:13px; opacity:.85;}
+  .level-card:hover{transform:translateY(-4px) scale(1.03); border-color:var(--toxicGlow);}
+
+  #gameover-hearts, #win-emoji{font-size:52px; margin-bottom:8px;}
+  .stat-line{font-family:'Mitr',sans-serif;font-size:15px;color:var(--bone);margin:4px 0;}
+  .stat-line b{color:var(--toxicGlow);}
+
+  /* small screen adjustments */
+  @media (max-width:560px){
+    #question-panel{top:70px;padding:10px 14px;}
+    #q-text{font-size:16px;}
+    .zombie .sprite{font-size:48px;}
+    .zombie .sign{font-size:12px; padding:5px 8px; max-width:130px;}
+    #hp-bar-bg{width:150px;}
+    #hearts-box{min-width:150px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="stars" id="stars"></div>
+  <div class="moon"></div>
+  <div class="scenery" id="scenery"></div>
+  <div class="fog"></div>
+  <div class="ground"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-box" id="hearts-box">
+      <div id="hearts-label"><span>❤️ พลังชีวิต</span><span id="hp-num">100/100</span></div>
+      <div id="hp-bar-bg"><div id="hp-bar-fill"></div></div>
+    </div>
+    <div class="hud-box" id="score-box">
+      <div>คะแนน</div>
+      <div id="score-val">0</div>
+    </div>
+    <div class="hud-box" id="qcount-box">
+      ข้อที่ <span id="q-current">1</span> / <span id="q-total">10</span>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="icon-btn" id="btn-pause" title="หยุดเกม">⏸️</div>
+    <div class="icon-btn" id="btn-revive" title="ชุบชีวิต (เติมพลังชีวิตเต็ม)">💉</div>
+    <div class="icon-btn" id="btn-restart" title="กลับไปจุดเริ่มต้น">🏠</div>
+    <div class="icon-btn" id="btn-changelevel" title="เลือกระดับชั้น">🎚️</div>
+  </div>
+
+  <!-- Question panel -->
+  <div id="question-panel" class="hidden">
+    <div id="q-level-tag">ระดับชั้น: —</div>
+    <div id="q-text">—</div>
+  </div>
+
+  <!-- Zombie lane -->
+  <div id="lane"></div>
+
+  <!-- explanation -->
+  <div id="explain-toast">
+    <div id="explain-title">—</div>
+    <div id="explain-body">—</div>
+    <button id="explain-next">ข้อต่อไป ➜</button>
+  </div>
+
+  <!-- START SCREEN -->
+  <div class="screen" id="screen-start">
+    <div class="title-main">🧟 ล่าซอมบี้ตอบโจทย์ 🧟</div>
+    <div class="title-sub">เกมยิงซอมบี้ตอบคำถาม วิชาสังคมศึกษา • ประวัติศาสตร์ไทย</div>
+    <button class="big-btn" id="btn-start-play">🔫 เริ่มเกม</button>
+    <button class="big-btn secondary" id="btn-start-howto">📜 วิธีเล่น</button>
+  </div>
+
+  <!-- HOW TO SCREEN -->
+  <div class="screen hidden" id="screen-howto">
+    <div class="title-main" style="font-size:26px;">📜 วิธีเล่น</div>
+    <div style="max-width:520px; text-align:left; font-size:15px; line-height:1.8; margin-bottom:20px;">
+      1. เลือกระดับชั้น (ป.1–ป.6) ยิ่งระดับสูง คำถามยิ่งยากขึ้น<br>
+      2. อ่านคำถามด้านบน แล้วใช้เมาส์/นิ้ว "ยิง" ซอมบี้ที่ถือป้ายคำตอบที่ถูกต้อง<br>
+      3. ตอบถูก ➜ ได้คะแนน และมีคำอธิบายให้เข้าใจเนื้อหา<br>
+      4. ตอบผิด ➜ เสียพลังชีวิต 5 หน่วย (เริ่มต้นมี 100)<br>
+      5. พลังชีวิตหมด ➜ กด 💉 ปุ่มชุบชีวิต เพื่อเล่นต่อ<br>
+      6. ตอบครบ 10 ข้อ ก็จะผ่านด่านนั้น!
+    </div>
+    <button class="big-btn" id="btn-howto-back">⬅️ กลับ</button>
+  </div>
+
+  <!-- LEVEL SELECT SCREEN -->
+  <div class="screen hidden" id="screen-levels">
+    <div class="title-main" style="font-size:26px;">🎚️ เลือกระดับชั้น</div>
+    <div class="title-sub">ป.1 ง่ายที่สุด → ป.6 ยากที่สุด</div>
+    <div id="level-grid"></div>
+    <button class="big-btn secondary" id="btn-levels-back">⬅️ กลับหน้าแรก</button>
+  </div>
+
+  <!-- PAUSE SCREEN -->
+  <div class="screen hidden" id="screen-pause">
+    <div class="title-main" style="font-size:30px;">⏸️ หยุดเกมชั่วคราว</div>
+    <button class="big-btn" id="btn-resume">▶️ เล่นต่อ</button>
+    <button class="big-btn secondary" id="btn-pause-levels">🎚️ เปลี่ยนระดับ</button>
+    <button class="big-btn secondary" id="btn-pause-home">🏠 กลับหน้าแรก</button>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div class="screen hidden" id="screen-gameover">
+    <div id="gameover-hearts">💀</div>
+    <div class="title-main" style="font-size:28px;">พลังชีวิตหมด!</div>
+    <div class="stat-line">ซอมบี้กัดจนหมดแรงแล้ว...</div>
+    <div class="stat-line">คะแนนที่ได้: <b id="go-score">0</b></div>
+    <button class="big-btn" id="btn-go-revive">💉 ชุบชีวิต แล้วลองใหม่</button>
+    <button class="big-btn secondary" id="btn-go-home">🏠 กลับหน้าแรก</button>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div class="screen hidden" id="screen-win">
+    <div id="win-emoji">🏆🧟</div>
+    <div class="title-main" style="font-size:28px;">ผ่านด่านสำเร็จ!</div>
+    <div class="stat-line">ระดับชั้น: <b id="win-level">—</b></div>
+    <div class="stat-line">คะแนนรวม: <b id="win-score">0</b> / <span id="win-score-max">100</span></div>
+    <div class="stat-line">พลังชีวิตที่เหลือ: <b id="win-hp">0</b>/100</div>
+    <button class="big-btn" id="btn-win-levels">🎚️ เลือกระดับถัดไป</button>
+    <button class="big-btn secondary" id="btn-win-home">🏠 กลับหน้าแรก</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ QUESTION BANK (ป.1 - ป.6) ============ */
+const QUESTIONS = {
+1:{name:"ป.1 • เริ่มต้นเรียนรู้ชาติไทย", data:[
+  {q:"ธงชาติไทยมีทั้งหมดกี่สี?", choices:["2 สี","3 สี","4 สี","5 สี"], answer:1,
+   explain:"ธงชาติไทยมี 3 สี คือ แดง ขาว น้ำเงิน หมายถึงชาติ ศาสนา และพระมหากษัตริย์"},
+  {q:"ประเพณีสงกรานต์ (ปีใหม่ไทย) อยู่ในเดือนใด?", choices:["มกราคม","เมษายน","สิงหาคม","ธันวาคม"], answer:1,
+   explain:"สงกรานต์ตรงกับกลางเดือนเมษายนของทุกปี ถือเป็นวันขึ้นปีใหม่ไทยแบบดั้งเดิม"},
+  {q:"สัตว์ที่เป็นสัญลักษณ์ประจำชาติไทยคือสัตว์ใด?", choices:["เสือ","ช้าง","ม้า","วัว"], answer:1,
+   explain:"ช้างไทยถือเป็นสัตว์สัญลักษณ์ประจำชาติ เพราะมีบทบาทในประวัติศาสตร์และวิถีชีวิตไทยมายาวนาน"},
+  {q:"เมืองหลวงของประเทศไทยคือที่ใด?", choices:["เชียงใหม่","ภูเก็ต","กรุงเทพมหานคร","ขอนแก่น"], answer:2,
+   explain:"กรุงเทพมหานครเป็นเมืองหลวงและศูนย์กลางการปกครองของประเทศไทย"},
+  {q:"คนไทยส่วนใหญ่นับถือศาสนาใด?", choices:["ศาสนาพุทธ","ศาสนาคริสต์","ศาสนาอิสลาม","ศาสนาฮินดู"], answer:0,
+   explain:"ประชากรไทยส่วนใหญ่นับถือศาสนาพุทธ ซึ่งมีอิทธิพลต่อวัฒนธรรมและประเพณีไทยมาก"},
+  {q:"วันเด็กแห่งชาติของไทยจัดขึ้นในวันใด?", choices:["วันจันทร์แรกของปี","วันเสาร์ที่สองของเดือนมกราคม","วันอาทิตย์สุดท้ายของปี","วันศุกร์แรกของเดือนธันวาคม"], answer:1,
+   explain:"วันเด็กแห่งชาติตรงกับวันเสาร์ที่สองของเดือนมกราคมทุกปี"},
+  {q:"พระมหากษัตริย์ไทยพระองค์ปัจจุบันคือรัชกาลที่เท่าไร?", choices:["รัชกาลที่ 8","รัชกาลที่ 9","รัชกาลที่ 10","รัชกาลที่ 11"], answer:2,
+   explain:"ปัจจุบันประเทศไทยอยู่ในรัชสมัยของพระบาทสมเด็จพระวชิรเกล้าเจ้าอยู่หัว รัชกาลที่ 10"},
+  {q:"อาหารไทยข้อใดมีชื่อเสียงระดับโลก?", choices:["พิซซ่า","ต้มยำกุ้ง","ซูชิ","กิมจิ"], answer:1,
+   explain:"ต้มยำกุ้งเป็นอาหารไทยที่มีชื่อเสียงและเป็นที่รู้จักไปทั่วโลก"},
+  {q:"ผู้ก่อตั้งกรุงเทพมหานครคือกษัตริย์พระองค์ใด?", choices:["รัชกาลที่ 1","รัชกาลที่ 3","รัชกาลที่ 5","รัชกาลที่ 7"], answer:0,
+   explain:"พระบาทสมเด็จพระพุทธยอดฟ้าจุฬาโลกมหาราช (รัชกาลที่ 1) ทรงสถาปนากรุงเทพมหานครเป็นเมืองหลวง"},
+  {q:"ครอบครัวมีหน้าที่สำคัญอย่างไรต่อเด็ก?", choices:["ให้ความรักและเลี้ยงดู","ปล่อยให้อยู่คนเดียว","ไม่สนใจการเรียน","ห้ามไปโรงเรียน"], answer:0,
+   explain:"ครอบครัวมีหน้าที่ดูแล เลี้ยงดู และให้ความรักแก่สมาชิกในบ้าน เป็นสถาบันแรกที่หล่อหลอมเด็ก"}
+]},
+2:{name:"ป.2 • ท้องถิ่นและประเพณี", data:[
+  {q:"ประเพณีลอยกระทงจัดขึ้นเพื่อจุดประสงค์ใด?", choices:["ขอขมาพระแม่คงคา","ฉลองปีใหม่","ไหว้บรรพบุรุษ","แต่งงาน"], answer:0,
+   explain:"ลอยกระทงจัดขึ้นเพื่อขอขมาและบูชาพระแม่คงคา รวมถึงลอยเคราะห์ร้ายไปกับกระทง"},
+  {q:"ประเพณี \"บุญบั้งไฟ\" เป็นประเพณีของภาคใด?", choices:["ภาคเหนือ","ภาคกลาง","ภาคอีสาน","ภาคใต้"], answer:2,
+   explain:"บุญบั้งไฟเป็นประเพณีของภาคอีสาน จัดขึ้นเพื่อขอฝนก่อนเข้าฤดูทำนา"},
+  {q:"\"หนังตะลุง\" เป็นการแสดงพื้นบ้านของภาคใด?", choices:["ภาคเหนือ","ภาคใต้","ภาคอีสาน","ภาคกลาง"], answer:1,
+   explain:"หนังตะลุงเป็นศิลปะการแสดงเงาที่เป็นเอกลักษณ์ของภาคใต้"},
+  {q:"ประเพณี \"ผีตาโขน\" เป็นของจังหวัดใด?", choices:["เชียงใหม่","เลย","ภูเก็ต","สุรินทร์"], answer:1,
+   explain:"ผีตาโขนเป็นประเพณีของอำเภอด่านซ้าย จังหวัดเลย จัดขึ้นในงานบุญหลวง"},
+  {q:"ประเพณี \"ยี่เป็ง\" ของภาคเหนือ มีลักษณะคล้ายกับประเพณีใด?", choices:["สงกรานต์","ลอยกระทง","วันวิสาขบูชา","วันเข้าพรรษา"], answer:1,
+   explain:"ยี่เป็งคือประเพณีลอยกระทงแบบล้านนา มีการปล่อยโคมลอยขึ้นฟ้าเป็นเอกลักษณ์"},
+  {q:"การทำบุญตักบาตรตอนเช้ามีจุดประสงค์หลักเพื่ออะไร?", choices:["ทำนุบำรุงพระพุทธศาสนาและสร้างกุศล","เพื่อความสนุกสนาน","เพื่อออกกำลังกาย","เพื่อขายของ"], answer:0,
+   explain:"การตักบาตรเป็นการทำนุบำรุงพระศาสนาและสร้างบุญกุศลตามความเชื่อทางพุทธศาสนา"},
+  {q:"เนื้อร้องเพลงชาติไทยที่ใช้ในปัจจุบัน ประพันธ์โดยใคร?", choices:["หลวงสารานุประพันธ์","สุนทรภู่","รัชกาลที่ 6","พระเจนดุริยางค์"], answer:0,
+   explain:"เนื้อร้องเพลงชาติไทยฉบับปัจจุบัน ประพันธ์โดยหลวงสารานุประพันธ์ ส่วนทำนองแต่งโดยพระเจนดุริยางค์"},
+  {q:"วัดในชุมชนไทยมีความสำคัญอย่างไร?", choices:["เป็นแหล่งบันเทิงเพียงอย่างเดียว","เป็นศูนย์กลางจิตใจและกิจกรรมของชุมชน","ใช้เก็บสินค้า","ไม่มีความสำคัญ"], answer:1,
+   explain:"วัดเป็นศูนย์กลางของชุมชนไทยมาแต่โบราณ ทั้งด้านศาสนา การศึกษา และกิจกรรมทางสังคม"},
+  {q:"การแต่งกายด้วย \"ผ้าไทย\" ในโอกาสพิเศษ สะท้อนถึงสิ่งใด?", choices:["ความทันสมัย","เอกลักษณ์และวัฒนธรรมไทย","แฟชั่นต่างประเทศ","กฎหมายบังคับ"], answer:1,
+   explain:"การแต่งกายด้วยผ้าไทยสะท้อนถึงเอกลักษณ์ ภูมิปัญญา และวัฒนธรรมท้องถิ่นของไทย"},
+  {q:"เพราะเหตุใดเราจึงควรอนุรักษ์ประเพณีท้องถิ่น?", choices:["เพื่อรักษามรดกวัฒนธรรมให้คนรุ่นหลัง","เพราะเป็นกฎหมาย","เพื่อความร่ำรวย","ไม่มีเหตุผลใด"], answer:0,
+   explain:"การอนุรักษ์ประเพณีช่วยรักษามรดกทางวัฒนธรรมและอัตลักษณ์ของชุมชนให้คนรุ่นหลังได้เรียนรู้"}
+]},
+3:{name:"ป.3 • จังหวัดและภูมิศาสตร์ไทย", data:[
+  {q:"โดยทั่วไปแบ่งภูมิภาคหลักของประเทศไทยออกเป็นกี่ภาค?", choices:["3 ภาค","4 ภาค","6 ภาค","8 ภาค"], answer:1,
+   explain:"โดยทั่วไปแบ่งเป็น 4 ภาคหลัก คือ ภาคเหนือ ภาคกลาง ภาคอีสาน และภาคใต้"},
+  {q:"จังหวัดที่มีพื้นที่มากที่สุดในประเทศไทยคือจังหวัดใด?", choices:["เชียงใหม่","นครราชสีมา","กรุงเทพมหานคร","อุบลราชธานี"], answer:1,
+   explain:"จังหวัดนครราชสีมา (โคราช) มีพื้นที่มากที่สุดในประเทศไทย"},
+  {q:"แม่น้ำสายหลักที่ไหลผ่านกรุงเทพมหานครคือแม่น้ำใด?", choices:["แม่น้ำโขง","แม่น้ำเจ้าพระยา","แม่น้ำปิง","แม่น้ำมูล"], answer:1,
+   explain:"แม่น้ำเจ้าพระยาเป็นแม่น้ำสายหลักที่ไหลผ่านกรุงเทพมหานครและภาคกลาง"},
+  {q:"ประเทศไทยมีพรมแดนติดกับกี่ประเทศ?", choices:["2 ประเทศ","3 ประเทศ","4 ประเทศ","5 ประเทศ"], answer:2,
+   explain:"ไทยมีพรมแดนติดกับ 4 ประเทศ ได้แก่ เมียนมา ลาว กัมพูชา และมาเลเซีย"},
+  {q:"จังหวัดเชียงใหม่ตั้งอยู่ในภาคใดของไทย?", choices:["ภาคเหนือ","ภาคใต้","ภาคตะวันออก","ภาคกลาง"], answer:0,
+   explain:"เชียงใหม่ตั้งอยู่ในภาคเหนือ เป็นศูนย์กลางทางวัฒนธรรมล้านนา"},
+  {q:"ภูเขาที่สูงที่สุดในประเทศไทยคือยอดเขาใด?", choices:["ดอยอินทนนท์","ดอยสุเทพ","ภูกระดึง","เขาใหญ่"], answer:0,
+   explain:"ดอยอินทนนท์ จังหวัดเชียงใหม่ เป็นยอดเขาที่สูงที่สุดในประเทศไทย"},
+  {q:"จังหวัดใดได้รับสมญานามว่า \"เมืองย่าโม\"?", choices:["นครราชสีมา","สุรินทร์","บุรีรัมย์","ชัยภูมิ"], answer:0,
+   explain:"นครราชสีมาได้ชื่อว่า \"เมืองย่าโม\" ตามวีรกรรมของท้าวสุรนารี (คุณหญิงโม)"},
+  {q:"ประเทศใดมีพรมแดนติดกับไทยทางภาคตะวันตกมากที่สุด?", choices:["ลาว","กัมพูชา","เมียนมา","มาเลเซีย"], answer:2,
+   explain:"เมียนมามีพรมแดนติดต่อกับไทยยาวที่สุด อยู่ทางภาคเหนือและภาคตะวันตก"},
+  {q:"เกาะที่ใหญ่ที่สุดของประเทศไทยคือเกาะใด?", choices:["เกาะสมุย","เกาะภูเก็ต","เกาะช้าง","เกาะเต่า"], answer:1,
+   explain:"เกาะภูเก็ตเป็นเกาะที่มีขนาดใหญ่ที่สุดของประเทศไทย และมีสถานะเป็นจังหวัด"},
+  {q:"แผนที่มีประโยชน์อย่างไร?", choices:["บอกตำแหน่งและลักษณะภูมิประเทศ","ใช้ทำอาหาร","ใช้แทนหนังสือเรียน","ไม่มีประโยชน์"], answer:0,
+   explain:"แผนที่ช่วยให้เราทราบตำแหน่ง ระยะทาง และลักษณะภูมิประเทศของสถานที่ต่าง ๆ"}
+]},
+4:{name:"ป.4 • อาณาจักรสุโขทัย", data:[
+  {q:"อาณาจักรสุโขทัยได้รับการสถาปนาขึ้นในช่วงเวลาใด?", choices:["พ.ศ. 1792","พ.ศ. 1893","พ.ศ. 2310","พ.ศ. 2325"], answer:0,
+   explain:"สุโขทัยสถาปนาขึ้นราว พ.ศ. 1792 ถือเป็นราชธานีแห่งแรกของไทยตามประวัติศาสตร์กระแสหลัก"},
+  {q:"กษัตริย์พระองค์ใดทรงประดิษฐ์ \"ลายสือไทย\"?", choices:["พ่อขุนศรีอินทราทิตย์","พ่อขุนรามคำแหงมหาราช","พระมหาธรรมราชาที่ 1","พระร่วง"], answer:1,
+   explain:"พ่อขุนรามคำแหงมหาราชทรงประดิษฐ์ลายสือไทยใน พ.ศ. 1826 ซึ่งเป็นต้นแบบอักษรไทยในปัจจุบัน"},
+  {q:"ศิลาจารึกหลักที่ 1 (จารึกพ่อขุนรามคำแหง) กล่าวถึงเรื่องใดเป็นหลัก?", choices:["สภาพบ้านเมืองและการปกครองสุโขทัย","สงครามโลก","การค้าขายกับยุโรป","ประวัติศาสตร์อยุธยา"], answer:0,
+   explain:"ศิลาจารึกหลักที่ 1 บันทึกเรื่องราวความเป็นอยู่ การปกครอง และวิถีชีวิตของชาวสุโขทัย"},
+  {q:"ระบบการปกครองในสมัยสุโขทัยเรียกว่าอย่างไร?", choices:["พ่อปกครองลูก","ระบบศักดินา","ระบบสมบูรณาญาสิทธิราชย์","ประชาธิปไตย"], answer:0,
+   explain:"การปกครองสมัยสุโขทัยเป็นแบบ \"พ่อปกครองลูก\" กษัตริย์ดูแลราษฎรเสมือนพ่อดูแลลูก"},
+  {q:"กษัตริย์พระองค์แรกของอาณาจักรสุโขทัยคือใคร?", choices:["พ่อขุนศรีอินทราทิตย์","พ่อขุนรามคำแหงมหาราช","พระมหาธรรมราชาที่ 1","พญาลิไท"], answer:0,
+   explain:"พ่อขุนศรีอินทราทิตย์ทรงเป็นปฐมกษัตริย์ผู้สถาปนาอาณาจักรสุโขทัย"},
+  {q:"เมืองหลวงของอาณาจักรสุโขทัยคือเมืองใด?", choices:["เมืองสุโขทัย","เมืองลพบุรี","เมืองนครศรีธรรมราช","เมืองศรีสัชนาลัย"], answer:0,
+   explain:"เมืองสุโขทัยเป็นราชธานีของอาณาจักรสุโขทัยตลอดช่วงที่เป็นศูนย์กลางอำนาจ"},
+  {q:"สุโขทัยนับถือศาสนาใดเป็นหลัก?", choices:["พุทธศาสนาเถรวาทแบบลังกาวงศ์","ศาสนาอิสลาม","ศาสนาคริสต์","ศาสนาพราหมณ์เพียงอย่างเดียว"], answer:0,
+   explain:"สุโขทัยรับพุทธศาสนาเถรวาทแบบลังกาวงศ์เข้ามาเป็นศาสนาหลักของอาณาจักร"},
+  {q:"สิ่งใดในสมัยสุโขทัยที่แสดงถึงความยุติธรรม ให้ราษฎรร้องทุกข์โดยตรงต่อกษัตริย์?", choices:["กระดิ่ง (ระฆังร้องทุกข์)","กำแพงเมือง","คูเมือง","ตลาดปสาน"], answer:0,
+   explain:"พ่อขุนรามคำแหงทรงแขวนกระดิ่งไว้หน้าประตูวัง ให้ราษฎรสั่นร้องทุกข์ได้โดยตรง"},
+  {q:"สุโขทัยมีความสัมพันธ์ทางการค้ากับประเทศจีนในสมัยราชวงศ์ใด?", choices:["ราชวงศ์หยวน","ราชวงศ์ชิง","ราชวงศ์ฮั่น","ราชวงศ์ถัง"], answer:0,
+   explain:"สุโขทัยติดต่อค้าขายกับจีนสมัยราชวงศ์หยวน และรับช่างทำเครื่องสังคโลกมาถ่ายทอดวิชา"},
+  {q:"ในที่สุดอาณาจักรสุโขทัยถูกรวมเข้าเป็นส่วนหนึ่งของอาณาจักรใด?", choices:["อาณาจักรอยุธยา","อาณาจักรล้านนา","อาณาจักรธนบุรี","อาณาจักรรัตนโกสินทร์"], answer:0,
+   explain:"ในที่สุดสุโขทัยถูกผนวกเป็นส่วนหนึ่งของอาณาจักรอยุธยาในเวลาต่อมา"}
+]},
+5:{name:"ป.5 • อาณาจักรอยุธยา", data:[
+  {q:"อาณาจักรอยุธยาสถาปนาโดยกษัตริย์พระองค์ใด?", choices:["พระเจ้าอู่ทอง (สมเด็จพระรามาธิบดีที่ 1)","พระเจ้าตากสินมหาราช","พ่อขุนรามคำแหง","รัชกาลที่ 1"], answer:0,
+   explain:"สมเด็จพระรามาธิบดีที่ 1 (พระเจ้าอู่ทอง) ทรงสถาปนากรุงศรีอยุธยาเมื่อ พ.ศ. 1893"},
+  {q:"กรุงศรีอยุธยาเสียกรุงครั้งที่ 1 เกิดขึ้นในปีใด?", choices:["พ.ศ. 2112","พ.ศ. 2310","พ.ศ. 2325","พ.ศ. 1893"], answer:0,
+   explain:"อยุธยาเสียกรุงครั้งที่ 1 แก่พม่าใน พ.ศ. 2112 ก่อนที่สมเด็จพระนเรศวรจะทรงกอบกู้เอกราชคืน"},
+  {q:"กรุงศรีอยุธยาเสียกรุงครั้งที่ 2 แก่ชาติใด และปีใด?", choices:["พม่า พ.ศ. 2310","ลาว พ.ศ. 2325","เขมร พ.ศ. 2112","ฝรั่งเศส พ.ศ. 2436"], answer:0,
+   explain:"อยุธยาเสียกรุงครั้งที่ 2 แก่พม่าใน พ.ศ. 2310 ซึ่งทำให้อาณาจักรอยุธยาล่มสลาย"},
+  {q:"หลังเสียกรุงครั้งที่ 2 ผู้ใดกอบกู้เอกราชและสถาปนากรุงธนบุรี?", choices:["สมเด็จพระเจ้าตากสินมหาราช","สมเด็จพระนเรศวรมหาราช","รัชกาลที่ 1","พระเจ้าอู่ทอง"], answer:0,
+   explain:"สมเด็จพระเจ้าตากสินมหาราชทรงกอบกู้เอกราชและสถาปนากรุงธนบุรีเป็นราชธานีใหม่"},
+  {q:"สมเด็จพระนเรศวรมหาราชทรงทำยุทธหัตถีชนะใคร?", choices:["พระมหาอุปราชาแห่งพม่า","พระเจ้าบุเรงนอง","เจ้าอนุวงศ์","พระเจ้าหงสาวดี"], answer:0,
+   explain:"สมเด็จพระนเรศวรทรงกระทำยุทธหัตถีมีชัยเหนือพระมหาอุปราชาแห่งพม่า ที่ตำบลหนองสาหร่าย"},
+  {q:"ชาติตะวันตกชาติแรกที่เข้ามาติดต่อค้าขายกับอยุธยาคือชาติใด?", choices:["โปรตุเกส","อังกฤษ","ฝรั่งเศส","ฮอลันดา"], answer:0,
+   explain:"โปรตุเกสเป็นชาติตะวันตกชาติแรกที่เข้ามาเจริญสัมพันธไมตรีและค้าขายกับอยุธยา"},
+  {q:"แม่น้ำสายใดบ้างที่ล้อมรอบเกาะเมืองอยุธยา?", choices:["เจ้าพระยา ป่าสัก ลพบุรี","โขง มูล ชี","ปิง วัง ยม น่าน","บางปะกง ท่าจีน แม่กลอง"], answer:0,
+   explain:"อยุธยาตั้งอยู่บนเกาะที่ล้อมรอบด้วยแม่น้ำเจ้าพระยา แม่น้ำป่าสัก และแม่น้ำลพบุรี"},
+  {q:"โกษาปานเป็นบุคคลสำคัญที่มีบทบาทด้านใด?", choices:["ราชทูตไทยที่เดินทางไปฝรั่งเศส","แม่ทัพเรือ","กวีเอกสมัยอยุธยา","ผู้สร้างวัดพระศรีสรรเพชญ์"], answer:0,
+   explain:"โกษาปานเป็นราชทูตไทยสมัยสมเด็จพระนารายณ์มหาราช เดินทางไปเจริญสัมพันธไมตรีกับฝรั่งเศส"},
+  {q:"อาณาจักรอยุธยาดำรงอยู่ยาวนานประมาณกี่ปี?", choices:["ประมาณ 417 ปี","ประมาณ 150 ปี","ประมาณ 700 ปี","ประมาณ 15 ปี"], answer:0,
+   explain:"อยุธยาเป็นราชธานีตั้งแต่ พ.ศ. 1893 ถึง พ.ศ. 2310 รวมระยะเวลาประมาณ 417 ปี"},
+  {q:"สมเด็จพระนารายณ์มหาราชทรงมีความสัมพันธ์ทางการทูตใกล้ชิดกับประเทศใดเป็นพิเศษ?", choices:["ฝรั่งเศส","อังกฤษ","ญี่ปุ่น","สเปน"], answer:0,
+   explain:"สมเด็จพระนารายณ์มหาราชทรงส่งเสริมความสัมพันธ์ทางการทูตกับฝรั่งเศสอย่างใกล้ชิดในสมัยพระเจ้าหลุยส์ที่ 14"}
+]},
+6:{name:"ป.6 • กรุงรัตนโกสินทร์", data:[
+  {q:"ผู้สถาปนากรุงรัตนโกสินทร์เป็นราชธานีคือกษัตริย์พระองค์ใด?", choices:["รัชกาลที่ 1 (พระพุทธยอดฟ้าจุฬาโลกมหาราช)","รัชกาลที่ 4","สมเด็จพระเจ้าตากสิน","รัชกาลที่ 5"], answer:0,
+   explain:"พระบาทสมเด็จพระพุทธยอดฟ้าจุฬาโลกมหาราช (รัชกาลที่ 1) ทรงสถาปนากรุงรัตนโกสินทร์เมื่อ พ.ศ. 2325"},
+  {q:"พระมหากษัตริย์รัชกาลใดทรงประกาศเลิกทาสในไทย?", choices:["รัชกาลที่ 5","รัชกาลที่ 3","รัชกาลที่ 7","รัชกาลที่ 9"], answer:0,
+   explain:"พระบาทสมเด็จพระจุลจอมเกล้าเจ้าอยู่หัว (รัชกาลที่ 5) ทรงมีพระราชดำริเลิกทาสอย่างค่อยเป็นค่อยไป"},
+  {q:"รัชกาลที่ 5 ทรงมีพระนามเต็มว่าอย่างไร?", choices:["พระบาทสมเด็จพระจุลจอมเกล้าเจ้าอยู่หัว","พระบาทสมเด็จพระมงกุฎเกล้าเจ้าอยู่หัว","พระบาทสมเด็จพระปกเกล้าเจ้าอยู่หัว","พระบาทสมเด็จพระนั่งเกล้าเจ้าอยู่หัว"], answer:0,
+   explain:"รัชกาลที่ 5 คือ พระบาทสมเด็จพระจุลจอมเกล้าเจ้าอยู่หัว ผู้ทรงปฏิรูปประเทศให้ทันสมัย"},
+  {q:"เหตุการณ์เปลี่ยนแปลงการปกครอง พ.ศ. 2475 เกิดขึ้นในรัชสมัยใด?", choices:["รัชกาลที่ 7","รัชกาลที่ 5","รัชกาลที่ 9","รัชกาลที่ 6"], answer:0,
+   explain:"การเปลี่ยนแปลงการปกครองจากระบอบสมบูรณาญาสิทธิราชย์เป็นประชาธิปไตย เกิดขึ้นใน พ.ศ. 2475 สมัยรัชกาลที่ 7"},
+  {q:"กลุ่มบุคคลที่นำการเปลี่ยนแปลงการปกครอง พ.ศ. 2475 เรียกว่าอะไร?", choices:["คณะราษฎร","คณะทหารหนุ่ม","คณะปฏิรูป","คณะเสรีไทย"], answer:0,
+   explain:"\"คณะราษฎร\" คือกลุ่มข้าราชการ ทหาร และพลเรือน ที่ร่วมกันเปลี่ยนแปลงการปกครอง พ.ศ. 2475"},
+  {q:"ประเทศไทยเปลี่ยนชื่อจาก \"สยาม\" เป็น \"ไทย\" อย่างเป็นทางการในปีใด?", choices:["พ.ศ. 2482","พ.ศ. 2475","พ.ศ. 2500","พ.ศ. 2325"], answer:0,
+   explain:"มีการเปลี่ยนชื่อประเทศจากสยามเป็นไทยอย่างเป็นทางการครั้งแรกใน พ.ศ. 2482"},
+  {q:"พระบาทสมเด็จพระบรมชนกาธิเบศร มหาภูมิพลอดุลยเดชมหาราช (รัชกาลที่ 9) ทรงครองราชย์ยาวนานเท่าใด?", choices:["70 ปี","50 ปี","25 ปี","100 ปี"], answer:0,
+   explain:"รัชกาลที่ 9 ทรงครองราชสมบัตินานถึง 70 ปี นับเป็นพระมหากษัตริย์ที่ครองราชย์ยาวนานที่สุดพระองค์หนึ่งของโลก"},
+  {q:"เหตุการณ์ \"14 ตุลาคม 2516\" เกี่ยวข้องกับเรื่องใด?", choices:["การเรียกร้องประชาธิปไตยของนิสิตนักศึกษาและประชาชน","สงครามโลกครั้งที่ 2","การเสียกรุงศรีอยุธยา","การเลิกทาส"], answer:0,
+   explain:"เหตุการณ์ 14 ตุลาคม 2516 คือการลุกฮือเรียกร้องประชาธิปไตยของนิสิตนักศึกษาและประชาชน นำไปสู่การสิ้นสุดอำนาจรัฐบาลเผด็จการทหารในขณะนั้น"},
+  {q:"กรุงรัตนโกสินทร์ (กรุงเทพมหานคร) ตั้งอยู่ริมแม่น้ำสายใด?", choices:["แม่น้ำเจ้าพระยา","แม่น้ำโขง","แม่น้ำปิง","แม่น้ำมูล"], answer:0,
+   explain:"กรุงรัตนโกสินทร์ตั้งอยู่ริมฝั่งแม่น้ำเจ้าพระยา เช่นเดียวกับกรุงธนบุรีและกรุงศรีอยุธยาก่อนหน้า"},
+  {q:"พระมหากษัตริย์ไทยพระองค์ปัจจุบันแห่งราชวงศ์จักรีคือรัชกาลที่เท่าใด?", choices:["รัชกาลที่ 10","รัชกาลที่ 9","รัชกาลที่ 8","รัชกาลที่ 11"], answer:0,
+   explain:"พระบาทสมเด็จพระวชิรเกล้าเจ้าอยู่หัว ทรงเป็นพระมหากษัตริย์รัชกาลที่ 10 แห่งราชวงศ์จักรี"}
+]}
+};
+
+/* ============ STATE ============ */
+let state = {
+  level: null,
+  qIndex: 0,
+  hp: 100,
+  maxHp: 100,
+  score: 0,
+  paused: false,
+  order: [],       // shuffled question indices
+  answered: false,
+  walkTimer: null
+};
+
+/* ============ DOM refs ============ */
+const $ = id => document.getElementById(id);
+const app = $('app');
+const screens = {
+  start: $('screen-start'), howto: $('screen-howto'), levels: $('screen-levels'),
+  pause: $('screen-pause'), gameover: $('screen-gameover'), win: $('screen-win')
+};
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.add('hidden'));
+  if(name) screens[name].classList.remove('hidden');
+}
+
+/* ============ background scenery generation ============ */
+function buildScenery(){
+  const stars = $('stars');
+  for(let i=0;i<40;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*55+'%';
+    s.style.animationDelay=(Math.random()*3)+'s';
+    stars.appendChild(s);
+  }
+  const scenery = $('scenery');
+  const treeEmojis = ['🌲','🌳','🌴'];
+  const positions = [3,10,18,78,86,93];
+  positions.forEach((p,i)=>{
+    const t=document.createElement('div');
+    t.className='tree';
+    t.style.left=p+'%';
+    t.style.fontSize=(70+Math.random()*40)+'px';
+    t.textContent=treeEmojis[i%treeEmojis.length];
+    scenery.appendChild(t);
+  });
+  const house=document.createElement('div');
+  house.className='house';
+  house.textContent='🏚️';
+  scenery.appendChild(house);
+}
+buildScenery();
+
+/* ============ HUD update ============ */
+function updateHud(){
+  $('hp-num').textContent = state.hp+'/'+state.maxHp;
+  $('hp-bar-fill').style.width = Math.max(0,(state.hp/state.maxHp*100))+'%';
+  $('score-val').textContent = state.score;
+  $('q-current').textContent = Math.min(state.qIndex+1, state.order.length);
+  $('q-total').textContent = state.order.length;
+}
+
+/* ============ Level select build ============ */
+function buildLevelGrid(){
+  const grid = $('level-grid');
+  grid.innerHTML='';
+  for(let lv=1; lv<=6; lv++){
+    const card=document.createElement('div');
+    card.className='level-card';
+    card.innerHTML = `<span class="lv-num">ป.${lv}</span><span class="lv-name">${QUESTIONS[lv].name.split('• ')[1]}</span>`;
+    card.addEventListener('click',()=>startLevel(lv));
+    grid.appendChild(card);
+  }
+}
+buildLevelGrid();
+
+/* ============ Game flow ============ */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function startLevel(lv){
+  state.level = lv;
+  state.qIndex = 0;
+  state.hp = 100;
+  state.score = 0;
+  state.paused = false;
+  const idxArr = QUESTIONS[lv].data.map((_,i)=>i);
+  state.order = shuffle(idxArr);
+  showScreen(null);
+  app.classList.add('gun-cursor');
+  $('question-panel').classList.remove('hidden');
+  updateHud();
+  loadQuestion();
+}
+
+function currentQ(){
+  const lvData = QUESTIONS[state.level].data;
+  return lvData[ state.order[state.qIndex] ];
+}
+
+function loadQuestion(){
+  state.answered = false;
+  const q = currentQ();
+  $('q-level-tag').textContent = 'ระดับชั้น: ' + QUESTIONS[state.level].name;
+  $('q-text').textContent = q.q;
+  updateHud();
+  spawnZombies(q);
+}
+
+/* ============ Zombie spawning & walking ============ */
+function clearLane(){
+  $('lane').innerHTML='';
+  if(state.walkTimer){ cancelAnimationFrame(state.walkTimer); state.walkTimer=null; }
+  state.walkActive = false;
+}
+
+const ZOMBIE_EMOJIS = ['🧟','🧟\u200d♂️','🧟\u200d♀️'];
+
+function spawnZombies(q){
+  clearLane();
+  const lane = $('lane');
+  const laneW = lane.clientWidth;
+  const laneH = lane.clientHeight;
+  const n = q.choices.length;
+  const marginX = 50, marginTop = 10, marginBottom = 70; // keep sign fully visible
+  const usableH = Math.max(40, laneH - marginTop - marginBottom);
+  const usableW = Math.max(40, laneW - marginX*2);
+
+  function randomTarget(){
+    return {
+      x: marginX + Math.random()*usableW,
+      y: marginTop + Math.random()*usableH
+    };
+  }
+
+  const zEls = [];
+  for(let i=0;i<n;i++){
+    const start = randomTarget();
+    const z = document.createElement('div');
+    z.className='zombie walking';
+    z.style.left = start.x+'px';
+    z.style.top = start.y+'px';
+    z.dataset.x = start.x;
+    z.dataset.y = start.y;
+    const target = randomTarget();
+    z.dataset.tx = target.x;
+    z.dataset.ty = target.y;
+    z.dataset.speed = (0.045 + Math.random()*0.05); // px per ms
+    z.dataset.choiceIndex = i;
+
+    const flipWrap = document.createElement('div');
+    flipWrap.className='flip-wrap';
+
+    const sprite=document.createElement('div');
+    sprite.className='sprite';
+    sprite.textContent = ZOMBIE_EMOJIS[i % ZOMBIE_EMOJIS.length];
+    flipWrap.appendChild(sprite);
+    z.appendChild(flipWrap);
+
+    const sign=document.createElement('div');
+    sign.className='sign';
+    sign.textContent = q.choices[i];
+    z.appendChild(sign);
+
+    z.addEventListener('click', (e)=>onShoot(z, i, q, e));
+    lane.appendChild(z);
+    zEls.push(z);
+  }
+
+  // free-roam wander animation loop
+  state.walkActive = true;
+  let last = performance.now();
+  function frame(now){
+    if(!state.walkActive) return;
+    const dt = Math.min(60, now-last);
+    last = now;
+    if(!state.paused){
+      zEls.forEach(z=>{
+        if(!z.isConnected) return;
+        let x=parseFloat(z.dataset.x), y=parseFloat(z.dataset.y);
+        let tx=parseFloat(z.dataset.tx), ty=parseFloat(z.dataset.ty);
+        const speed=parseFloat(z.dataset.speed);
+        const dx=tx-x, dy=ty-y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<8){
+          const nt = randomTarget();
+          z.dataset.tx = nt.x; z.dataset.ty = nt.y;
+        } else {
+          const step = speed*dt;
+          x += (dx/dist)*step;
+          y += (dy/dist)*step;
+          z.dataset.x = x; z.dataset.y = y;
+          z.style.left = x+'px';
+          z.style.top = y+'px';
+          const depth = 0.8 + (y/usableH)*0.35; // farther up = smaller, closer to ground = bigger
+          const flip = z.querySelector('.flip-wrap');
+          flip.style.transform = (dx<0?'scaleX(-1) ':'scaleX(1) ') + 'scale('+depth.toFixed(2)+')';
+        }
+      });
+    }
+    state.walkTimer = requestAnimationFrame(frame);
+  }
+  state.walkTimer = requestAnimationFrame(frame);
+}
+
+/* ============ Shooting logic ============ */
+function muzzleFlashAt(e){
+  const rect = app.getBoundingClientRect();
+  const x = (e.clientX!==undefined? e.clientX : rect.left+rect.width/2) - rect.left;
+  const y = (e.clientY!==undefined? e.clientY : rect.top+rect.height/2) - rect.top;
+  const flash = document.createElement('div');
+  flash.className='bullet-hole';
+  flash.style.left=(x-13)+'px';
+  flash.style.top=(y-13)+'px';
+  app.appendChild(flash);
+  setTimeout(()=>flash.remove(),400);
+}
+
+function onShoot(zEl, choiceIdx, q, evt){
+  if(state.answered || state.paused) return;
+  muzzleFlashAt(evt);
+
+  if(choiceIdx === q.answer){
+    state.answered = true;
+    zEl.classList.add('hit');
+    state.score += 10;
+    setTimeout(()=>{
+      zEl.classList.add('dying');
+    }, 120);
+    updateHud();
+    showExplain(true, q);
+  } else {
+    zEl.classList.add('wrongflash');
+    setTimeout(()=>zEl.classList.remove('wrongflash'),500);
+    state.hp = Math.max(0, state.hp - 5);
+    updateHud();
+    if(state.hp<=0){
+      state.answered = true;
+      setTimeout(()=>triggerGameOver(), 300);
+    }
+  }
+}
+
+function showExplain(correct, q){
+  const toast = $('explain-toast');
+  toast.classList.remove('correct','wrong');
+  toast.classList.add(correct?'correct':'wrong');
+  $('explain-title').textContent = correct ? '✅ ถูกต้อง!' : '❌ ผิด!';
+  $('explain-body').textContent = q.explain;
+  toast.classList.add('show');
+}
+
+$('explain-next').addEventListener('click', ()=>{
+  $('explain-toast').classList.remove('show');
+  nextQuestion();
+});
+
+function nextQuestion(){
+  state.qIndex++;
+  if(state.qIndex >= state.order.length){
+    triggerWin();
+  } else {
+    loadQuestion();
+  }
+}
+
+/* ============ end states ============ */
+function triggerGameOver(){
+  clearLane();
+  $('go-score').textContent = state.score;
+  app.classList.remove('gun-cursor');
+  showScreen('gameover');
+}
+
+function triggerWin(){
+  clearLane();
+  $('win-level').textContent = QUESTIONS[state.level].name;
+  $('win-score').textContent = state.score;
+  $('win-score-max').textContent = state.order.length*10;
+  $('win-hp').textContent = state.hp;
+  app.classList.remove('gun-cursor');
+  showScreen('win');
+}
+
+/* ============ controls ============ */
+$('btn-start-play').addEventListener('click', ()=>{ showScreen('levels'); });
+$('btn-start-howto').addEventListener('click', ()=>{ showScreen('howto'); });
+$('btn-howto-back').addEventListener('click', ()=>{ showScreen('start'); });
+$('btn-levels-back').addEventListener('click', ()=>{ showScreen('start'); });
+
+$('btn-pause').addEventListener('click', ()=>{
+  if(state.level===null) return;
+  state.paused = true;
+  showScreen('pause');
+});
+$('btn-resume').addEventListener('click', ()=>{
+  state.paused=false;
+  showScreen(null);
+});
+$('btn-pause-levels').addEventListener('click', ()=>{
+  clearLane();
+  $('question-panel').classList.add('hidden');
+  app.classList.remove('gun-cursor');
+  buildLevelGrid();
+  showScreen('levels');
+});
+$('btn-pause-home').addEventListener('click', ()=>{
+  clearLane();
+  $('question-panel').classList.add('hidden');
+  app.classList.remove('gun-cursor');
+  showScreen('start');
+});
+
+$('btn-revive').addEventListener('click', ()=>{
+  if(state.level===null) return;
+  state.hp = state.maxHp;
+  updateHud();
+});
+$('btn-go-revive').addEventListener('click', ()=>{
+  state.hp = state.maxHp;
+  showScreen(null);
+  $('question-panel').classList.remove('hidden');
+  app.classList.add('gun-cursor');
+  loadQuestion();
+});
+$('btn-go-home').addEventListener('click', ()=>{
+  $('question-panel').classList.add('hidden');
+  showScreen('start');
+});
+
+$('btn-restart').addEventListener('click', ()=>{
+  clearLane();
+  $('question-panel').classList.add('hidden');
+  $('explain-toast').classList.remove('show');
+  app.classList.remove('gun-cursor');
+  state.level=null;
+  showScreen('start');
+});
+
+$('btn-changelevel').addEventListener('click', ()=>{
+  clearLane();
+  $('question-panel').classList.add('hidden');
+  app.classList.remove('gun-cursor');
+  buildLevelGrid();
+  showScreen('levels');
+});
+
+$('btn-win-levels').addEventListener('click', ()=>{
+  buildLevelGrid();
+  showScreen('levels');
+});
+$('btn-win-home').addEventListener('click', ()=>{
+  showScreen('start');
+});
+
+/* initial */
+showScreen('start');
+})();
+</script>
+</body>
+</html>
